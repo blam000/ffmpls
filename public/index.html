@@ -220,8 +220,7 @@
       min-width: 0;
     }
 
-    .progress-row .nav-arrow { visibility: hidden; flex-shrink: 0; }
-    .progress-row.nav-visible .nav-arrow { visibility: visible; }
+    .progress-row .nav-arrow { flex-shrink: 0; }
 
     .nav-arrow {
       background: #1e293b;
@@ -1354,7 +1353,7 @@
         fillEl.className = "bar-fill";
         fillEl.style.background = TEAM_COLORS[team] || "#38bdf8";
 
-        const initialSide = (activeMode === "PM" && activeData[0][team] < 0) ? "right" : "left";
+        const initialSide = "left";
         const barLabelEl = document.createElement("div");
         barLabelEl.className = "bar-label" + (initialSide === "right" ? " align-right" : "");
         barLabelEl.textContent = team;
@@ -1404,7 +1403,7 @@
         state[team].start = val;
         state[team].current = val;
         state[team].target = val;
-        const side = (activeMode === "PM" && val < 0) ? "right" : "left";
+        const side = "left";
         setLabelSide(state[team], side, true);
       });
       isComplete = currentWeek === activeData.length - 1;
@@ -1473,7 +1472,7 @@
             item.fillEl.style.left = `${50 - widthPct}%`;
             item.fillEl.style.width = `${widthPct}%`;
             item.fillEl.style.borderRadius = "6px 0 0 6px";
-            if (currentWeek > 0) setLabelSide(item, "right");
+            if (currentWeek > 0) setLabelSide(item, "left");
           }
           item.scoreEl.textContent = rounded > 0 ? `+${rounded}` : `${rounded}`;
           item.scoreEl.className = "score" + (rounded > 0 ? " pos" : rounded < 0 ? " neg" : "");
