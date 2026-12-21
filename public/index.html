@@ -626,7 +626,7 @@
       <div class="season-progress-markers" id="seasonProgressMarkers"></div>
     </div>
 
-    <div class="chart-subtitle" id="titleMetric">2026 Most Points Scored</div>
+    <div class="chart-subtitle" id="titleMetric">Most Points Scored</div>
 
     <div class="chart" id="chart"></div>
   </div>
@@ -1234,10 +1234,10 @@
         ? "Most Points Scored"
         : activeMode === "PA" ? "Fewest Points Against" : "Plus/Minus";
       const leagueText = `Minneapolis ${roman} - ${activeYear}`;
-      const metricText = `${activeYear} ${metric}`;
+      const metricText = metric;
       titleLeagueEl.textContent = leagueText;
       titleMetricEl.textContent = metricText;
-      document.title = `Minneapolis ${roman} — ${metricText}`;
+      document.title = `Minneapolis ${roman} - ${activeYear} — ${metricText}`;
     }
 
     function getWeek1Order(data, mode) {
