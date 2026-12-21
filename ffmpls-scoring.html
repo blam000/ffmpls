@@ -273,6 +273,13 @@
 
     .season-progress-segment:last-child { border-right: none; }
 
+    .chart-subtitle {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text);
+      margin: -6px 0 12px;
+    }
+
     .chart {
       position: relative;
       height: 552px;
@@ -416,32 +423,19 @@
       }
 
       .header h1 {
-        display: flex;
-        flex-direction: column;
-        gap: 1px;
         font-size: 0.96rem;
         line-height: 1.2;
         flex: 1;
         min-width: 0;
       }
 
-      .header h1 .title-metric {
-        order: 1;
-        color: var(--text);
+      .chart-subtitle {
+        font-size: 0.85rem;
+        margin: -4px 0 6px;
+        flex-shrink: 0;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-      }
-
-      .header h1 .title-sep {
-        display: none;
-      }
-
-      .header h1 .title-league {
-        order: 2;
-        font-size: 0.78rem;
-        font-weight: 600;
-        color: var(--muted);
       }
 
       .controls {
@@ -559,7 +553,7 @@
   <div class="container">
     <div class="header">
       <h1 id="chartTitle">
-        <span class="title-league" id="titleLeague">Minneapolis XXXI</span><span class="title-sep"> — </span><span class="title-metric" id="titleMetric">2026 Most Points Scored</span>
+        <span class="title-league" id="titleLeague">Minneapolis XXXI</span>
       </h1>
       <div class="controls" id="controls">
         <button id="playBtn" class="icon-btn" aria-label="Play" title="Play">
@@ -630,6 +624,8 @@
       <div class="season-progress-fill" id="seasonProgressFill"></div>
       <div class="season-progress-markers" id="seasonProgressMarkers"></div>
     </div>
+
+    <div class="chart-subtitle" id="titleMetric">2026 Most Points Scored</div>
 
     <div class="chart" id="chart"></div>
   </div>
