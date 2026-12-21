@@ -630,7 +630,7 @@
 
     <div class="status-bar">
       <div class="week-badge" id="weekLabel">Week <span class="week-num">1</span> of 14</div>
-      <div class="status-metric" id="titleMetric">Most Points Scored</div>
+      <div class="status-metric" id="titleMetric">2026 Most Points Scored</div>
     </div>
 
     <div class="progress-row" id="weekNav">
@@ -1248,10 +1248,10 @@
         ? "Most Points Scored"
         : activeMode === "PA" ? "Fewest Points Against" : "Plus/Minus";
       const leagueText = `Minneapolis ${roman} - ${activeYear}`;
-      const metricText = metric;
+      const metricText = `${activeYear} ${metric}`;
       titleLeagueEl.textContent = leagueText;
       titleMetricEl.textContent = metricText;
-      document.title = `Minneapolis ${roman} - ${activeYear} — ${metricText}`;
+      document.title = `Minneapolis ${roman} — ${metricText}`;
     }
 
     function getWeek1Order(data, mode) {
