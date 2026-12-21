@@ -88,13 +88,14 @@
     .toolbar-row {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
+      justify-content: flex-start;
       align-items: center;
       gap: 12px;
       margin-bottom: 14px;
     }
 
     .toolbar-right {
+      margin-left: auto;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -553,7 +554,7 @@
   <div class="container">
     <div class="header">
       <h1 id="chartTitle">
-        <span class="title-league" id="titleLeague">Minneapolis XXXI</span>
+        <span class="title-league" id="titleLeague">Minneapolis XXXI - 2026</span>
       </h1>
       <div class="controls" id="controls">
         <button id="playBtn" class="icon-btn" aria-label="Play" title="Play">
@@ -566,22 +567,6 @@
     </div>
 
     <div class="toolbar-row">
-      <div class="mode-toggle" role="group" aria-label="Chart Metric">
-        <button id="pfBtn" class="mode-btn active">
-          <span class="label-full">Most Points Scored</span>
-          <span class="label-short">Points For</span>
-        </button>
-        <button id="paBtn" class="mode-btn">
-          <span class="label-full">Fewest Points Against</span>
-          <span class="label-short">Points Against</span>
-        </button>
-        <button id="pmBtn" class="mode-btn">
-          <span class="label-full">Plus/Minus</span>
-          <span class="label-short">Plus/Minus</span>
-        </button>
-      </div>
-      <div class="toolbar-right" id="toolbarRight">
-        <button id="speedBtn" class="speed-btn" aria-label="Playback speed: 1x" title="Cycle playback speed (1x / 2x / 0.5x)">1x</button>
         <select id="yearSelect" class="year-select" aria-label="Select Season Year">
           <option value="2026" selected>2026</option>
           <option value="2025">2025</option>
@@ -609,6 +594,22 @@
           <option value="2003">2003</option>
           <option value="2002">2002</option>
         </select>
+      <div class="mode-toggle" role="group" aria-label="Chart Metric">
+        <button id="pfBtn" class="mode-btn active">
+          <span class="label-full">Most Points Scored</span>
+          <span class="label-short">Points For</span>
+        </button>
+        <button id="paBtn" class="mode-btn">
+          <span class="label-full">Fewest Points Against</span>
+          <span class="label-short">Points Against</span>
+        </button>
+        <button id="pmBtn" class="mode-btn">
+          <span class="label-full">Plus/Minus</span>
+          <span class="label-short">Plus/Minus</span>
+        </button>
+      </div>
+      <div class="toolbar-right" id="toolbarRight">
+        <button id="speedBtn" class="speed-btn" aria-label="Playback speed: 1x" title="Cycle playback speed (1x / 2x / 0.5x)">1x</button>
       </div>
     </div>
 
@@ -1156,7 +1157,7 @@
         }
       } else {
         if (speedBtn.parentElement !== toolbarRightEl) {
-          toolbarRightEl.insertBefore(speedBtn, yearSelectEl);
+          toolbarRightEl.appendChild(speedBtn);
         }
       }
     }
@@ -1232,11 +1233,11 @@
       const metric = activeMode === "PF"
         ? "Most Points Scored"
         : activeMode === "PA" ? "Fewest Points Against" : "Plus/Minus";
-      const leagueText = `Minneapolis ${roman}`;
+      const leagueText = `Minneapolis ${roman} - ${activeYear}`;
       const metricText = `${activeYear} ${metric}`;
       titleLeagueEl.textContent = leagueText;
       titleMetricEl.textContent = metricText;
-      document.title = `${leagueText} — ${metricText}`;
+      document.title = `Minneapolis ${roman} — ${metricText}`;
     }
 
     function getWeek1Order(data, mode) {
