@@ -195,13 +195,33 @@
       color: var(--accent);
     }
 
-    .week-nav {
-      display: none;
-      align-items: center;
-      gap: 8px;
+    .week-num { color: #39ff14; }
+
+    .status-metric {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text);
+      text-align: right;
+      margin-left: auto;
+      padding-left: 12px;
     }
 
-    .week-nav.visible { display: flex; }
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .progress-row .season-progress {
+      flex: 1;
+      width: auto;
+      margin-bottom: 0;
+      min-width: 0;
+    }
+
+    .progress-row .nav-arrow { visibility: hidden; flex-shrink: 0; }
+    .progress-row.nav-visible .nav-arrow { visibility: visible; }
 
     .nav-arrow {
       background: #1e293b;
@@ -273,13 +293,6 @@
     }
 
     .season-progress-segment:last-child { border-right: none; }
-
-    .chart-subtitle {
-      font-size: 1.05rem;
-      font-weight: 600;
-      color: var(--text);
-      margin: -6px 0 12px;
-    }
 
     .chart {
       position: relative;
@@ -430,13 +443,17 @@
         min-width: 0;
       }
 
-      .chart-subtitle {
-        font-size: 0.85rem;
-        margin: -4px 0 6px;
-        flex-shrink: 0;
+      .status-metric {
+        font-size: 0.8rem;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+      }
+
+      .progress-row {
+        gap: 6px;
+        margin-bottom: 8px;
+        flex-shrink: 0;
       }
 
       .controls {
@@ -516,7 +533,6 @@
 
       .season-progress {
         height: 6px;
-        margin-bottom: 8px;
         flex-shrink: 0;
       }
 
@@ -614,19 +630,18 @@
     </div>
 
     <div class="status-bar">
-      <div class="week-badge" id="weekLabel">Week 1 of 14</div>
-      <div class="week-nav" id="weekNav">
-        <button id="prevWeekBtn" class="nav-arrow" aria-label="Previous week" title="Previous week">◀</button>
-        <button id="nextWeekBtn" class="nav-arrow" aria-label="Next week" title="Next week">▶</button>
+      <div class="week-badge" id="weekLabel">Week <span class="week-num">1</span> of 14</div>
+      <div class="status-metric" id="titleMetric">Most Points Scored</div>
+    </div>
+
+    <div class="progress-row" id="weekNav">
+      <button id="prevWeekBtn" class="nav-arrow" aria-label="Previous week" title="Previous week">◀</button>
+      <div class="season-progress" aria-label="Season animation progress">
+        <div class="season-progress-fill" id="seasonProgressFill"></div>
+        <div class="season-progress-markers" id="seasonProgressMarkers"></div>
       </div>
+      <button id="nextWeekBtn" class="nav-arrow" aria-label="Next week" title="Next week">▶</button>
     </div>
-
-    <div class="season-progress" aria-label="Season animation progress">
-      <div class="season-progress-fill" id="seasonProgressFill"></div>
-      <div class="season-progress-markers" id="seasonProgressMarkers"></div>
-    </div>
-
-    <div class="chart-subtitle" id="titleMetric">Most Points Scored</div>
 
     <div class="chart" id="chart"></div>
   </div>
@@ -1248,7 +1263,7 @@
     }
 
     function updateWeekNav() {
-      weekNavEl.classList.toggle("visible", isPaused || isComplete);
+      weekNavEl.classList.toggle("nav-visible", isPaused || isComplete);
       prevWeekBtn.disabled = currentWeek <= 0;
       nextWeekBtn.disabled = currentWeek >= activeData.length - 1;
     }
@@ -1371,7 +1386,7 @@
     function setWeekTargets(weekIndex) {
       currentWeek = weekIndex;
       weekElapsedMs = 0;
-      weekLabelEl.textContent = `Week ${currentWeek + 1} of ${activeData.length}`;
+      weekLabelEl.innerHTML = `Week <span class="week-num">${currentWeek + 1}</span> of ${activeData.length}`;
       week1Order.forEach(team => {
         state[team].start = state[team].current;
         state[team].target = activeData[currentWeek][team];
@@ -1383,7 +1398,7 @@
       if (weekIndex < 0 || weekIndex >= activeData.length) return;
       currentWeek = weekIndex;
       weekElapsedMs = getActiveWeekDuration();
-      weekLabelEl.textContent = `Week ${currentWeek + 1} of ${activeData.length}`;
+      weekLabelEl.innerHTML = `Week <span class="week-num">${currentWeek + 1}</span> of ${activeData.length}`;
       week1Order.forEach(team => {
         const val = activeData[currentWeek][team];
         state[team].start = val;
