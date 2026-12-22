@@ -368,6 +368,17 @@
 
     .bar-label-text { white-space: pre; }
 
+    /* Plus/Minus: keep each name inside its own half of the track, ellipsis if too long */
+    .chart.mode-pm .bar-label { right: calc(50% + 8px); }
+    .chart.mode-pm .bar-label.align-right { left: calc(50% + 8px); right: 8px; }
+    .chart.mode-pm .bar-label-text {
+      display: block;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .bar-label .ch {
       white-space: pre;
       opacity: 0;
