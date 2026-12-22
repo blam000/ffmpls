@@ -45,7 +45,7 @@
     }
 
     .header h1 {
-      font-size: 1.45rem;
+      font-size: calc(1.45rem + 6px);
       font-weight: 700;
       letter-spacing: -0.02em;
     }
@@ -469,7 +469,7 @@
       }
 
       .header h1 {
-        font-size: 0.96rem;
+        font-size: calc(0.96rem + 6px);
         line-height: 1.2;
         flex: 1;
         min-width: 0;
@@ -1409,7 +1409,7 @@
         fillEl.className = "bar-fill";
         fillEl.style.background = TEAM_COLORS[team] || "#38bdf8";
 
-        const initialSide = "left";
+        const initialSide = (activeMode === "PM" && activeData[0][team] < 0) ? "right" : "left";
         const barLabelEl = document.createElement("div");
         barLabelEl.className = "bar-label" + (initialSide === "right" ? " align-right" : "");
         const labelInnerEl = document.createElement("span");
@@ -1476,7 +1476,7 @@
         state[team].start = val;
         state[team].current = val;
         state[team].target = val;
-        const side = "left";
+        const side = (activeMode === "PM" && val < 0) ? "right" : "left";
         setLabelSide(state[team], side, true);
       });
       isComplete = currentWeek === activeData.length - 1;
@@ -1545,9 +1545,8 @@
             item.fillEl.style.width = `${widthPct}%`;
             item.fillEl.style.borderRadius = "6px 0 0 6px";
           }
-          // Once the season is complete, names of teams with a negative total
-          // cross to the right side (0.5s fade out, then 0.5s fade in).
-          if (currentWeek > 0) setLabelSide(item, isComplete && val < 0 ? "right" : "left");
+          // Names follow their bar across the midpoint (fade out, then fade in on the other side).
+          if (currentWeek > 0) setLabelSide(item, val < 0 ? "right" : "left");
           updateLabelReveal(item);
           item.scoreEl.textContent = rounded > 0 ? `+${rounded}` : `${rounded}`;
           item.scoreEl.className = "score" + (rounded > 0 ? " pos" : rounded < 0 ? " neg" : "");
