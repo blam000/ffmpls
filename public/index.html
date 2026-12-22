@@ -363,7 +363,7 @@
       z-index: 3;
       pointer-events: none;
       opacity: 1;
-      transition: opacity 0.5s ease;
+      transition: opacity 0.25s ease;
     }
 
     .bar-label-text { white-space: pre; }
@@ -1147,7 +1147,7 @@
 
     const WEEK_DURATION_MS = 2000;    // 2.0s per week at 1x for PF & PA
     const PM_WEEK_DURATION_MS = 1500; // 1.5s per week at 1x for Plus/Minus
-    const LABEL_FADE_HALF_MS = 500;   // 0.5s fade out + 0.5s fade in (half of 1s sort duration)
+    const LABEL_FADE_HALF_MS = 250;   // 0.25s fade out + 0.25s fade in (0.5s total)
     const SPEEDS = [1, 2, 0.5];
     const mobileQuery = window.matchMedia("(max-width: 640px)");
 
