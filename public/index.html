@@ -366,6 +366,16 @@
       transition: opacity 0.5s ease;
     }
 
+    .bar-label-text { white-space: pre; }
+
+    .bar-label .ch {
+      white-space: pre;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .bar-label .ch.on { opacity: 1; }
+
     .bar-label.align-right {
       justify-content: flex-end;
       text-align: right;
@@ -1308,6 +1318,25 @@
       }, LABEL_FADE_HALF_MS);
     }
 
+    // Mobile name-in-bar: show only the letters that fit inside the bar,
+    // so the name never runs into the score that trails it.
+    function updateLabelReveal(item) {
+      const all = activeMode === "PM" || !mobileQuery.matches;
+      if (all) {
+        item.letterEls.forEach(el => el.classList.add("on"));
+        return;
+      }
+      if (!item.letterEdges) {
+        const base = item.labelInnerEl.getBoundingClientRect().left;
+        item.letterEdges = item.letterEls.map(el => el.getBoundingClientRect().right - base);
+      }
+      const barW = item.fillEl.offsetWidth;
+      const limit = barW - 8 - 6; // label left inset and a little right padding
+      item.letterEls.forEach((el, i) => {
+        el.classList.toggle("on", item.letterEdges[i] <= limit);
+      });
+    }
+
     function clearAllFadeTimers() {
       Object.values(state).forEach(item => {
         if (item.fadeTimer) {
@@ -1372,7 +1401,16 @@
         const initialSide = "left";
         const barLabelEl = document.createElement("div");
         barLabelEl.className = "bar-label" + (initialSide === "right" ? " align-right" : "");
-        barLabelEl.textContent = team;
+        const labelInnerEl = document.createElement("span");
+        labelInnerEl.className = "bar-label-text";
+        const letterEls = Array.from(team).map(ch => {
+          const el = document.createElement("span");
+          el.className = "ch";
+          el.textContent = ch;
+          labelInnerEl.appendChild(el);
+          return el;
+        });
+        barLabelEl.appendChild(labelInnerEl);
 
         trackEl.append(zeroLineEl, fillEl, barLabelEl);
 
@@ -1398,6 +1436,9 @@
           rankEl,
           fillEl,
           barLabelEl,
+          labelInnerEl,
+          letterEls,
+          letterEdges: null,
           scoreEl
         };
       });
@@ -1495,6 +1536,7 @@
             item.fillEl.style.borderRadius = "6px 0 0 6px";
             if (currentWeek > 0) setLabelSide(item, "left");
           }
+          updateLabelReveal(item);
           item.scoreEl.textContent = rounded > 0 ? `+${rounded}` : `${rounded}`;
           item.scoreEl.className = "score" + (rounded > 0 ? " pos" : rounded < 0 ? " neg" : "");
         });
@@ -1512,6 +1554,7 @@
           item.scoreEl.style.left = `calc(${usable} * ${pct / 100} + 8px)`;
           item.fillEl.style.borderRadius = "6px";
           setLabelSide(item, "left", true);
+          updateLabelReveal(item);
           item.scoreEl.textContent = Math.round(item.current);
           item.scoreEl.className = "score";
         });
@@ -1550,6 +1593,7 @@
     }
 
     function handleViewportChange() {
+      Object.values(state).forEach(item => { item.letterEdges = null; });
       syncResponsiveControls();
       updateChartLayout();
       renderFrame();
