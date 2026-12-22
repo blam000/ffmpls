@@ -404,6 +404,18 @@
       color: var(--text);
     }
 
+    /* Points For / Fewest Points Against: no bar container, score trails the bar */
+    .chart:not(.mode-pm) .row { grid-template-columns: 48px 190px 1fr; }
+    .chart:not(.mode-pm) .bar-track { background: none; overflow: visible; }
+    .chart:not(.mode-pm) .score {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      text-align: left;
+      white-space: nowrap;
+      z-index: 4;
+    }
+
     .score.pos { color: #4ade80; }
     .score.neg { color: #f87171; }
 
@@ -546,6 +558,8 @@
         grid-template-columns: 36px 1fr 46px;
         gap: 8px;
       }
+
+      .chart:not(.mode-pm) .row { grid-template-columns: 36px 1fr; }
 
       .team-name { display: none; }
 
@@ -1303,6 +1317,8 @@
       });
     }
 
+    const SCORE_RESERVE_PX = 56;
+
     function initDOM() {
       clearAllFadeTimers();
       chartEl.innerHTML = "";
@@ -1364,7 +1380,12 @@
         scoreEl.className = "score";
         scoreEl.textContent = "0";
 
-        row.append(rankCellEl, nameEl, trackEl, scoreEl);
+        if (activeMode === "PM") {
+          row.append(rankCellEl, nameEl, trackEl, scoreEl);
+        } else {
+          trackEl.appendChild(scoreEl);
+          row.append(rankCellEl, nameEl, trackEl);
+        }
         chartEl.appendChild(row);
 
         state[team] = {
@@ -1485,8 +1506,10 @@
           item.rankEl.textContent = rankIndex + 1;
 
           const pct = Math.min(100, (item.current / maxScore) * 100);
+          const usable = `(100% - ${SCORE_RESERVE_PX}px)`;
           item.fillEl.style.left = "0%";
-          item.fillEl.style.width = `${pct}%`;
+          item.fillEl.style.width = `calc(${usable} * ${pct / 100})`;
+          item.scoreEl.style.left = `calc(${usable} * ${pct / 100} + 8px)`;
           item.fillEl.style.borderRadius = "6px";
           setLabelSide(item, "left", true);
           item.scoreEl.textContent = Math.round(item.current);
