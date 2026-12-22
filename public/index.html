@@ -1529,13 +1529,14 @@
             item.fillEl.style.left = "50%";
             item.fillEl.style.width = `${widthPct}%`;
             item.fillEl.style.borderRadius = "0 6px 6px 0";
-            if (currentWeek > 0) setLabelSide(item, "left");
           } else {
             item.fillEl.style.left = `${50 - widthPct}%`;
             item.fillEl.style.width = `${widthPct}%`;
             item.fillEl.style.borderRadius = "6px 0 0 6px";
-            if (currentWeek > 0) setLabelSide(item, "left");
           }
+          // Once the season is complete, names of teams with a negative total
+          // cross to the right side (0.5s fade out, then 0.5s fade in).
+          if (currentWeek > 0) setLabelSide(item, isComplete && val < 0 ? "right" : "left");
           updateLabelReveal(item);
           item.scoreEl.textContent = rounded > 0 ? `+${rounded}` : `${rounded}`;
           item.scoreEl.className = "score" + (rounded > 0 ? " pos" : rounded < 0 ? " neg" : "");
