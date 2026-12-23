@@ -111,23 +111,32 @@
     .toolbar-row .toolbar-break { order: 2; flex-basis: 100%; height: 0; margin: -6px 0; }
     .toolbar-row .mode-toggle { order: 3; }
 
-    .playoff-btn {
+    .playoff-toggle {
+      display: inline-flex;
       background: #0f172a;
-      color: #cbd5e1;
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 0.74rem;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .playoff-seg {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 0.72rem;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
       touch-action: manipulation;
     }
 
-    .playoff-btn:hover:not(:disabled) { border-color: #39ff14; color: #fff; }
-    .playoff-btn:disabled { opacity: 0.4; cursor: default; }
-    .playoff-btn.active,
-    .playoff-btn.active:hover:not(:disabled) { background: #39ff14; border-color: #39ff14; color: var(--bg); }
+    .playoff-seg:hover:not(:disabled):not(.active) { color: #fff; }
+    .playoff-seg:disabled { opacity: 0.4; cursor: default; }
+    .playoff-seg.active,
+    .playoff-seg.active:hover:not(:disabled) { background: #39ff14; color: var(--bg); }
 
     .toolbar-row {
       display: flex;
@@ -748,7 +757,10 @@
           <option value="2003">2003</option>
           <option value="2002">2002</option>
         </select>
-        <button id="playoffBtn" class="playoff-btn" type="button" aria-pressed="false" disabled>Show playoffs</button>
+        <div id="playoffBtn" class="playoff-toggle" role="group" aria-label="Playoffs">
+          <button id="playoffShowBtn" class="playoff-seg" type="button" aria-pressed="false" disabled>Show playoffs</button>
+          <button id="playoffHideBtn" class="playoff-seg" type="button" aria-pressed="false" disabled>Hide playoffs</button>
+        </div>
       </div>
       <div class="toolbar-break"></div>
       <div class="mode-toggle" role="group" aria-label="Chart Metric">
@@ -1419,6 +1431,8 @@
     let phase = null; // { ev, t } while a team group is waiting / shaking before it drops
 
     const playoffBtn = document.getElementById("playoffBtn");
+    const playoffShowBtn = document.getElementById("playoffShowBtn");
+    const playoffHideBtn = document.getElementById("playoffHideBtn");
 
     // Drop schedule: week index (0-based, week 15 = 14), fraction of that week, finish places (1-based) that fall.
     function getPlayoffEvents() {
@@ -1449,10 +1463,12 @@
 
     function syncPlayoffButton() {
       const ok = playoffsAvailable();
-      playoffBtn.disabled = !ok;
-      playoffBtn.classList.toggle("active", playoffsOn);
-      playoffBtn.setAttribute("aria-pressed", String(playoffsOn));
-      playoffBtn.textContent = playoffsOn ? "Hide playoffs" : "Show playoffs";
+      playoffShowBtn.disabled = !ok;
+      playoffHideBtn.disabled = !ok;
+      playoffShowBtn.classList.toggle("active", playoffsOn);
+      playoffHideBtn.classList.toggle("active", !playoffsOn);
+      playoffShowBtn.setAttribute("aria-pressed", String(playoffsOn));
+      playoffHideBtn.setAttribute("aria-pressed", String(!playoffsOn));
       playoffBtn.title = ok ? "" : "Playoffs are only available for seasons with playoff data";
     }
 
@@ -2027,9 +2043,12 @@
     pmBtn.addEventListener("click", () => switchMode("PM"));
     yearSelectEl.addEventListener("change", (e) => switchYear(e.target.value));
 
-    playoffBtn.addEventListener("click", () => {
-      if (!playoffsAvailable()) return;
-      playoffsOn = !playoffsOn;
+    playoffShowBtn.addEventListener("click", () => setPlayoffs(true));
+    playoffHideBtn.addEventListener("click", () => setPlayoffs(false));
+
+    function setPlayoffs(want) {
+      if (!playoffsAvailable() || playoffsOn === want) return;
+      playoffsOn = want;
       playoffsPref = playoffsOn;
       const reg = SEASON_DATA[activeYear][activeMode].length;
       const wasAtEnd = isComplete && currentWeek === reg - 1;
@@ -2062,7 +2081,7 @@
       updateWeekNav();
       updateSeasonProgress();
       renderFrame();
-    });
+    }
     prevWeekBtn.addEventListener("click", () => jumpToWeek(currentWeek - 1));
     nextWeekBtn.addEventListener("click", () => jumpToWeek(currentWeek + 1));
 
