@@ -295,7 +295,7 @@
     .season-progress {
       position: relative;
       width: 100%;
-      height: 24px;
+      height: 16px;
       background: #0f172a;
       border: 1px solid var(--border);
       border-radius: 999px;
@@ -366,6 +366,7 @@
     }
 
     .playoff-header.show { opacity: 1; }
+    .playoff-header.show.swapping { opacity: 0; transition: opacity 0.35s ease; }
 
     .row.shaking { animation: row-shake 0.14s linear infinite; }
 
@@ -665,7 +666,7 @@
       }
 
       .season-progress {
-        height: 18px;
+        height: 12px;
         flex-shrink: 0;
       }
 
@@ -1489,9 +1490,20 @@
       updateChampionGlow(instant);
     }
 
+    function setPlayoffHeaderText(text, instant) {
+      if (!playoffHeaderEl || playoffHeaderEl.textContent === text) return;
+      if (instant) { playoffHeaderEl.textContent = text; return; }
+      playoffHeaderEl.classList.add("swapping");
+      setTimeout(() => {
+        playoffHeaderEl.textContent = text;
+        playoffHeaderEl.classList.remove("swapping");
+      }, 350);
+    }
+
     function updateChampionGlow(instant) {
       const alive = week1Order.filter(t => !state[t].dropped);
       const solo = alive.length === 1 && playoffsOn;
+      setPlayoffHeaderText(`${activeYear} ${solo ? "Champion" : "Playoffs"}`, instant);
       week1Order.forEach(t => {
         const on = solo && alive[0] === t;
         const row = state[t].row;
@@ -1705,7 +1717,7 @@
       chartEl.innerHTML = "";
       playoffHeaderEl = document.createElement("div");
       playoffHeaderEl.className = "playoff-header";
-      playoffHeaderEl.textContent = `${activeYear} Champion`;
+      playoffHeaderEl.textContent = `${activeYear} Playoffs`;
       chartEl.appendChild(playoffHeaderEl);
       state = {};
       chartEl.classList.toggle("mode-pm", activeMode === "PM");
