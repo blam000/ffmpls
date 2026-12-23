@@ -1730,7 +1730,8 @@
     }
 
     function renderFrame() {
-      const aliveOrder = week1Order.filter(t => !state[t].dropped);
+      // Dropped teams keep their slot (rank numbers and positions never shift).
+      const aliveOrder = week1Order;
       const sorted = currentWeek === 0
         ? aliveOrder
         : [...aliveOrder].sort((a, b) => {
