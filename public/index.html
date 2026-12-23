@@ -126,7 +126,8 @@
 
     .playoff-btn:hover:not(:disabled) { border-color: #39ff14; color: #fff; }
     .playoff-btn:disabled { opacity: 0.4; cursor: default; }
-    .playoff-btn.active { background: #39ff14; border-color: #39ff14; color: #0f172a; }
+    .playoff-btn.active,
+    .playoff-btn.active:hover:not(:disabled) { background: #39ff14; border-color: #39ff14; color: var(--bg); }
 
     .toolbar-row {
       display: flex;
