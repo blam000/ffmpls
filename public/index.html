@@ -99,11 +99,35 @@
       fill: currentColor;
     }
 
+    .year-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    .playoff-btn {
+      background: #0f172a;
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .playoff-btn:hover:not(:disabled) { border-color: #facc15; color: #fff; }
+    .playoff-btn:disabled { opacity: 0.4; cursor: default; }
+    .playoff-btn.active { background: #facc15; border-color: #facc15; color: #0f172a; }
+
     .toolbar-row {
       display: flex;
       flex-wrap: wrap;
       justify-content: flex-start;
-      align-items: center;
+      align-items: flex-start;
       gap: 12px;
       margin-bottom: 14px;
     }
@@ -306,6 +330,36 @@
     }
 
     .season-progress-segment:last-child { border-right: none; }
+
+    .season-progress-segment.playoff { box-shadow: inset 0 -3px 0 #facc15; }
+
+    .chart.has-playoffs { overflow: hidden; }
+
+    .row.falling {
+      animation: row-fall var(--fall-ms, 800ms) cubic-bezier(0.55, 0, 1, 0.45) var(--fall-delay, 0ms) forwards;
+      pointer-events: none;
+    }
+
+    .row.gone { display: none; }
+
+    @keyframes row-fall {
+      from { translate: 0 0; rotate: 0deg; opacity: 1; }
+      15%  { translate: 0 -6px; rotate: calc(var(--fall-rot, 4deg) * -0.3); opacity: 1; }
+      to   { translate: 0 var(--fall-dist, 700px); rotate: var(--fall-rot, 4deg); opacity: 1; }
+    }
+
+    .row.champ-glow .bar-fill {
+      box-shadow: 0 0 0 2px #facc15, 0 0 18px 4px rgba(250, 204, 21, 0.65);
+      animation: champ-pulse 1.4s ease-in-out infinite;
+    }
+
+    .row.champ-glow .team-name,
+    .row.champ-glow .bar-label-text { color: #facc15; }
+
+    @keyframes champ-pulse {
+      0%, 100% { box-shadow: 0 0 0 2px #facc15, 0 0 12px 2px rgba(250, 204, 21, 0.45); }
+      50%      { box-shadow: 0 0 0 2px #facc15, 0 0 24px 7px rgba(250, 204, 21, 0.85); }
+    }
 
     .chart {
       position: relative;
@@ -529,7 +583,7 @@
       .toolbar-row {
         flex-direction: row;
         flex-wrap: nowrap;
-        align-items: center;
+        align-items: flex-start;
         gap: 6px;
         margin-bottom: 8px;
         flex-shrink: 0;
@@ -631,6 +685,7 @@
     </div>
 
     <div class="toolbar-row">
+      <div class="year-col">
         <select id="yearSelect" class="year-select" aria-label="Select Season Year">
           <option value="2026" selected>2026</option>
           <option value="2025">2025</option>
@@ -658,6 +713,8 @@
           <option value="2003">2003</option>
           <option value="2002">2002</option>
         </select>
+        <button id="playoffBtn" class="playoff-btn" type="button" aria-pressed="false" disabled>Show playoffs</button>
+      </div>
       <div class="mode-toggle" role="group" aria-label="Chart Metric">
         <button id="pfBtn" class="mode-btn active">
           <span class="label-full">Most Points Scored</span>
@@ -1174,6 +1231,21 @@
     const PM_WEEK_DURATION_MS = 1500; // 1.5s per week at 1x for Plus/Minus
     const LABEL_FADE_HALF_MS = 250;   // 0.25s fade out + 0.25s fade in (0.5s total)
     const SPEEDS = [1, 2, 0.5];
+
+    // Playoffs (frozen bars; teams are knocked out in finish order).
+    // finish[0] = champion ... finish[11] = last place.
+    const PLAYOFFS = {
+      "2005": {
+        finish: [
+          "Spiderman", "Whipping Boy", "The Great Cornholio", "Fightless Carp",
+          "Fat Boy Slim", "Down In Flames", "Kentucky Fried Goo", "Foot Wedge",
+          "High Anxiety", "Tai Chi", "Mmm Bop", "Fat Gay McNesbitt"
+        ],
+        weeks: 3
+      }
+    };
+    const PLAYOFF_FALL_MS = 800;
+    const PLAYOFF_TAIL_MS = 1700;
     const mobileQuery = window.matchMedia("(max-width: 640px)");
 
     const chartEl = document.getElementById("chart");
@@ -1207,6 +1279,127 @@
     let lastTimestamp = null;
     let state = {};
     let currentRowHeight = 46;
+    let playoffsOn = false;
+    let regularWeeks = 0;
+    let firedEvents = new Set();
+    let tailMs = 0;
+
+    const playoffBtn = document.getElementById("playoffBtn");
+
+    // Drop schedule: week index (0-based, week 15 = 14), fraction of that week, finish places (1-based) that fall.
+    function getPlayoffEvents() {
+      const cfg = PLAYOFFS[activeYear];
+      if (!cfg) return [];
+      const f = cfg.finish;
+      const W = regularWeeks;
+      return [
+        { id: "e1", week: W,     frac: 0.5, teams: f.slice(6, 12) },
+        { id: "e2", week: W,     frac: 1,   teams: f.slice(4, 6) },
+        { id: "e3", week: W + 1, frac: 1,   teams: f.slice(2, 4) },
+        { id: "e4", week: W + 2, frac: 1,   teams: f.slice(1, 2) }
+      ];
+    }
+
+    function getSeasonData() {
+      const base = SEASON_DATA[activeYear][activeMode];
+      regularWeeks = base.length;
+      if (!playoffsOn || !PLAYOFFS[activeYear]) return base;
+      const last = base[base.length - 1];
+      const extra = Array.from({ length: PLAYOFFS[activeYear].weeks }, () => ({ ...last }));
+      return base.concat(extra);
+    }
+
+    function playoffsAvailable() {
+      return activeMode === "PF" && !!PLAYOFFS[activeYear];
+    }
+
+    function syncPlayoffButton() {
+      const ok = playoffsAvailable();
+      playoffBtn.disabled = !ok;
+      playoffBtn.classList.toggle("active", playoffsOn);
+      playoffBtn.setAttribute("aria-pressed", String(playoffsOn));
+      playoffBtn.textContent = playoffsOn ? "Hide playoffs" : "Show playoffs";
+      playoffBtn.title = ok ? "" : "Playoffs are available for Points For in seasons with playoff data";
+    }
+
+    function restoreAllTeams() {
+      week1Order.forEach(team => {
+        const item = state[team];
+        item.dropped = false;
+        item.row.classList.remove("falling", "gone", "champ-glow");
+        item.row.style.removeProperty("--fall-dist");
+        item.row.style.removeProperty("--fall-rot");
+        item.row.style.removeProperty("--fall-ms");
+        item.row.style.removeProperty("--fall-delay");
+      });
+    }
+
+    function dropTeams(names, instant) {
+      const speed = SPEEDS[speedIndex];
+      const fallMs = Math.max(450, PLAYOFF_FALL_MS / speed);
+      names.forEach((team, i) => {
+        const item = state[team];
+        if (!item || item.dropped) return;
+        item.dropped = true;
+        if (instant) {
+          item.row.classList.add("gone");
+          return;
+        }
+        const rowY = parseFloat((item.row.style.transform.match(/translateY\(([-\d.]+)px\)/) || [0, 0])[1]);
+        const dist = Math.max(200, chartEl.clientHeight - rowY + currentRowHeight + 24);
+        item.row.style.setProperty("--fall-dist", `${dist}px`);
+        item.row.style.setProperty("--fall-rot", `${(i % 2 ? -1 : 1) * (3 + (i % 3) * 2)}deg`);
+        item.row.style.setProperty("--fall-ms", `${fallMs}ms`);
+        item.row.style.setProperty("--fall-delay", `${Math.round((i * 70) / speed)}ms`);
+        item.row.classList.add("falling");
+        const done = () => { item.row.classList.add("gone"); item.row.classList.remove("falling"); };
+        item.row.addEventListener("animationend", done, { once: true });
+      });
+      updateChampionGlow(instant);
+    }
+
+    function updateChampionGlow(instant) {
+      const alive = week1Order.filter(t => !state[t].dropped);
+      const solo = alive.length === 1 && playoffsOn;
+      week1Order.forEach(t => {
+        const on = solo && alive[0] === t;
+        const row = state[t].row;
+        if (on && !row.classList.contains("champ-glow")) {
+          if (instant) row.classList.add("champ-glow");
+          else setTimeout(() => { if (!state[t].dropped && playoffsOn) row.classList.add("champ-glow"); }, 600);
+        } else if (!on) {
+          row.classList.remove("champ-glow");
+        }
+      });
+    }
+
+    // Fires any not-yet-fired drop events for `week` whose point in the week has been reached.
+    function firePlayoffEvents(week, progress) {
+      let fired = 0;
+      if (!playoffsOn) return fired;
+      getPlayoffEvents().forEach(ev => {
+        if (ev.week !== week || firedEvents.has(ev.id) || progress < ev.frac - 1e-9) return;
+        firedEvents.add(ev.id);
+        dropTeams(ev.teams, false);
+        fired++;
+      });
+      return fired;
+    }
+
+    // Instantly shows the state after `weekIndex` has completed (used by jumps and toggles).
+    function applyPlayoffStateThrough(weekIndex) {
+      restoreAllTeams();
+      firedEvents = new Set();
+      tailMs = 0;
+      if (!playoffsOn) return;
+      getPlayoffEvents().forEach(ev => {
+        if (ev.week <= weekIndex) {
+          firedEvents.add(ev.id);
+          dropTeams(ev.teams, true);
+        }
+      });
+      updateChampionGlow(true);
+    }
 
     const getActiveWeekDuration = () => {
       const base = activeMode === "PM" ? PM_WEEK_DURATION_MS : WEEK_DURATION_MS;
@@ -1266,7 +1459,7 @@
       seasonProgressMarkersEl.innerHTML = "";
       for (let i = 0; i < activeData.length; i++) {
         const seg = document.createElement("div");
-        seg.className = "season-progress-segment";
+        seg.className = "season-progress-segment" + (playoffsOn && i >= regularWeeks ? " playoff" : "");
         seg.title = `Jump to Week ${i + 1}`;
         seg.setAttribute("role", "button");
         seg.setAttribute("aria-label", `Jump to Week ${i + 1}`);
@@ -1378,6 +1571,7 @@
       chartEl.innerHTML = "";
       state = {};
       chartEl.classList.toggle("mode-pm", activeMode === "PM");
+      chartEl.classList.toggle("has-playoffs", playoffsOn);
       week1Order = getWeek1Order(activeData, activeMode);
       syncResponsiveControls();
       updateChartLayout();
@@ -1495,6 +1689,7 @@
       });
       isComplete = currentWeek === activeData.length - 1;
       isPaused = !isComplete;
+      if (playoffsOn) applyPlayoffStateThrough(currentWeek);
       updatePlaybackButtons();
       updateWeekNav();
       updateSeasonProgress();
@@ -1502,13 +1697,17 @@
     }
 
     function resetSimulation() {
-      activeData = SEASON_DATA[activeYear][activeMode];
+      if (!playoffsAvailable()) playoffsOn = false;
+      activeData = getSeasonData();
+      firedEvents = new Set();
+      tailMs = 0;
       lastTimestamp = null;
       weekElapsedMs = 0;
       isPaused = false;
       isComplete = false;
       updateTitle();
       initDOM();
+      syncPlayoffButton();
       setWeekTargets(0);
       updatePlaybackButtons();
       updateWeekNav();
@@ -1531,9 +1730,10 @@
     }
 
     function renderFrame() {
+      const aliveOrder = week1Order.filter(t => !state[t].dropped);
       const sorted = currentWeek === 0
-        ? week1Order
-        : [...week1Order].sort((a, b) => {
+        ? aliveOrder
+        : [...aliveOrder].sort((a, b) => {
             const diff = activeMode === "PA"
               ? state[a].current - state[b].current
               : state[b].current - state[a].current;
@@ -1586,6 +1786,13 @@
       }
     }
 
+    function finishRun() {
+      isComplete = true;
+      updatePlaybackButtons();
+      updateWeekNav();
+      updateSeasonProgress();
+    }
+
     function tick(timestamp) {
       if (lastTimestamp === null) lastTimestamp = timestamp;
       const dtMs = timestamp - lastTimestamp;
@@ -1601,15 +1808,24 @@
         });
         updateSeasonProgress();
 
-        if (weekElapsedMs >= durationMs) {
-          week1Order.forEach(team => { state[team].current = state[team].target; });
-          if (currentWeek < activeData.length - 1) {
-            setWeekTargets(currentWeek + 1);
-          } else {
-            isComplete = true;
-            updatePlaybackButtons();
-            updateWeekNav();
-            updateSeasonProgress();
+        if (tailMs > 0) {
+          tailMs -= dtMs;
+          if (tailMs <= 0) {
+            tailMs = 0;
+            finishRun();
+          }
+        } else {
+          firePlayoffEvents(currentWeek, Math.min(0.9999, weekElapsedMs / durationMs));
+          if (weekElapsedMs >= durationMs) {
+            week1Order.forEach(team => { state[team].current = state[team].target; });
+            const fired = firePlayoffEvents(currentWeek, 1);
+            if (currentWeek < activeData.length - 1) {
+              setWeekTargets(currentWeek + 1);
+            } else if (fired) {
+              tailMs = PLAYOFF_TAIL_MS / SPEEDS[speedIndex];
+            } else {
+              finishRun();
+            }
           }
         }
         renderFrame();
@@ -1628,6 +1844,40 @@
     paBtn.addEventListener("click", () => switchMode("PA"));
     pmBtn.addEventListener("click", () => switchMode("PM"));
     yearSelectEl.addEventListener("change", (e) => switchYear(e.target.value));
+
+    playoffBtn.addEventListener("click", () => {
+      if (!playoffsAvailable()) return;
+      playoffsOn = !playoffsOn;
+      const reg = SEASON_DATA[activeYear][activeMode].length;
+      const wasAtEnd = isComplete && currentWeek === reg - 1;
+      activeData = getSeasonData();
+      chartEl.classList.toggle("has-playoffs", playoffsOn);
+      buildProgressMarkers();
+      syncPlayoffButton();
+      if (playoffsOn) {
+        weekLabelEl.innerHTML = `Week <span class="week-num">${currentWeek + 1}</span> of ${activeData.length}`;
+        if (wasAtEnd) {
+          // Season already finished: roll straight into the playoffs.
+          isComplete = false;
+          isPaused = false;
+          lastTimestamp = null;
+          setWeekTargets(currentWeek + 1);
+        }
+      } else {
+        firedEvents = new Set();
+        tailMs = 0;
+        if (currentWeek > reg - 1) {
+          jumpToWeek(reg - 1);
+        } else {
+          weekLabelEl.innerHTML = `Week <span class="week-num">${currentWeek + 1}</span> of ${activeData.length}`;
+        }
+        restoreAllTeams();
+      }
+      updatePlaybackButtons();
+      updateWeekNav();
+      updateSeasonProgress();
+      renderFrame();
+    });
     prevWeekBtn.addEventListener("click", () => jumpToWeek(currentWeek - 1));
     nextWeekBtn.addEventListener("click", () => jumpToWeek(currentWeek + 1));
 
