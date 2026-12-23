@@ -1409,7 +1409,8 @@
     let lastTimestamp = null;
     let state = {};
     let currentRowHeight = 46;
-    let playoffsOn = false;
+    let playoffsPref = true;  // user preference: playoffs on by default, lasts until page reload
+    let playoffsOn = false;   // effective: preference is on and this year has playoff data
     let regularWeeks = 0;
     let firedEvents = new Set();
     let tailMs = 0;
@@ -1847,7 +1848,7 @@
     }
 
     function resetSimulation() {
-      if (!playoffsAvailable()) playoffsOn = false;
+      playoffsOn = playoffsPref && playoffsAvailable();
       activeData = getSeasonData();
       firedEvents = new Set();
       tailMs = 0;
@@ -2028,6 +2029,7 @@
     playoffBtn.addEventListener("click", () => {
       if (!playoffsAvailable()) return;
       playoffsOn = !playoffsOn;
+      playoffsPref = playoffsOn;
       const reg = SEASON_DATA[activeYear][activeMode].length;
       const wasAtEnd = isComplete && currentWeek === reg - 1;
       activeData = getSeasonData();
