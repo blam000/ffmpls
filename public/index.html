@@ -1273,6 +1273,19 @@
           "High Anxiety", "Tai Chi", "Mmm Bop", "Fat Gay McNesbitt"
         ],
         weeks: 3
+      },
+      // Seasons with only the 6 playoff teams listed: everyone else is knocked out in the first drop.
+      "2004": {
+        finish: ["Tai Chi", "Spiderman", "Whipping Boy", "Kentucky Fried Goo", "Down In Flames", "Fat Green Gay Guys Golfing"],
+        weeks: 3
+      },
+      "2003": {
+        finish: ["Fat Boy Slim", "Down In Flames", "High Anxiety", "Toto and the Goo", "Whipping Boy", "Foot Wedge"],
+        weeks: 3
+      },
+      "2002": {
+        finish: ["Toto and the Goo", "Whipping Boy", "Fat Boy Slim", "Rug Doctors", "Spiderman", "Fat Green Gay Guys Golfing"],
+        weeks: 3
       }
     };
     const PLAYOFF_FALL_MS = 800;
@@ -1325,7 +1338,7 @@
     function getPlayoffEvents() {
       const cfg = PLAYOFFS[activeYear];
       if (!cfg) return [];
-      const f = cfg.finish;
+      const f = cfg.finish.concat(week1Order.filter(t => !cfg.finish.includes(t)));
       const W = regularWeeks;
       return [
         { id: "e1", week: W - 1, wait: PLAYOFF_WAIT_MS, teams: f.slice(6, 12) },
