@@ -342,6 +342,26 @@
 
     .row.gone { display: none; }
 
+    .playoff-header {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #facc15;
+      text-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1s ease 0.3s;
+    }
+
+    .playoff-header.show { opacity: 1; }
+
     .row.shaking { animation: row-shake 0.14s linear infinite; }
 
     @keyframes row-shake {
@@ -1257,7 +1277,7 @@
     };
     const PLAYOFF_FALL_MS = 800;
     const PLAYOFF_TAIL_MS = 1700;
-    const PLAYOFF_WAIT_MS = 1000;  // pause after the regular season before the first shake
+    const PLAYOFF_WAIT_MS = 2000;  // pause after the regular season before the first shake
     const PLAYOFF_SHAKE_MS = 1000; // shake before each drop
     const mobileQuery = window.matchMedia("(max-width: 640px)");
 
@@ -1296,6 +1316,7 @@
     let regularWeeks = 0;
     let firedEvents = new Set();
     let tailMs = 0;
+    let playoffHeaderEl = null;
     let phase = null; // { ev, t } while a team group is waiting / shaking before it drops
 
     const playoffBtn = document.getElementById("playoffBtn");
@@ -1586,6 +1607,10 @@
     function initDOM() {
       clearAllFadeTimers();
       chartEl.innerHTML = "";
+      playoffHeaderEl = document.createElement("div");
+      playoffHeaderEl.className = "playoff-header";
+      playoffHeaderEl.textContent = `${activeYear} Playoffs`;
+      chartEl.appendChild(playoffHeaderEl);
       state = {};
       chartEl.classList.toggle("mode-pm", activeMode === "PM");
       chartEl.classList.toggle("has-playoffs", playoffsOn);
@@ -1750,6 +1775,11 @@
     function renderFrame() {
       // Dropped teams keep their slot (rank numbers and positions never shift).
       const aliveOrder = week1Order;
+      const compacted = playoffsOn && firedEvents.has("e1");
+      if (playoffHeaderEl) {
+        playoffHeaderEl.classList.toggle("show", compacted);
+        playoffHeaderEl.style.height = `${currentRowHeight * 2}px`;
+      }
       const sorted = currentWeek === 0
         ? aliveOrder
         : [...aliveOrder].sort((a, b) => {
@@ -1759,13 +1789,20 @@
             return diff !== 0 ? diff : a.localeCompare(b);
           });
 
+      // After the first playoff drop the survivors close ranks starting at the 3rd slot (rank numbers unchanged).
+      let slotCounter = 0;
+      sorted.forEach(team => {
+        const item = state[team];
+        item.slot = compacted && !item.dropped ? 2 + slotCounter++ : null;
+      });
+
       if (activeMode === "PM") {
         const maxAbs = Math.max(50, ...week1Order.map(t => Math.abs(state[t].current)));
         sorted.forEach((team, rankIndex) => {
           const item = state[team];
           const val = item.current;
           const rounded = Math.round(val);
-          item.row.style.transform = `translateY(${rankIndex * currentRowHeight}px)`;
+          item.row.style.transform = `translateY(${(item.slot ?? rankIndex) * currentRowHeight}px)`;
           item.rankEl.textContent = rankIndex + 1;
 
           const widthPct = Math.min(50, (Math.abs(val) / maxAbs) * 50);
@@ -1788,7 +1825,7 @@
         const maxScore = Math.max(150, ...week1Order.map(t => state[t].current));
         sorted.forEach((team, rankIndex) => {
           const item = state[team];
-          item.row.style.transform = `translateY(${rankIndex * currentRowHeight}px)`;
+          item.row.style.transform = `translateY(${(item.slot ?? rankIndex) * currentRowHeight}px)`;
           item.rankEl.textContent = rankIndex + 1;
 
           const pct = Math.min(100, (item.current / maxScore) * 100);
