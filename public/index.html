@@ -1310,7 +1310,7 @@
     }
 
     function playoffsAvailable() {
-      return activeMode === "PF" && !!PLAYOFFS[activeYear];
+      return !!PLAYOFFS[activeYear];
     }
 
     function syncPlayoffButton() {
@@ -1319,7 +1319,7 @@
       playoffBtn.classList.toggle("active", playoffsOn);
       playoffBtn.setAttribute("aria-pressed", String(playoffsOn));
       playoffBtn.textContent = playoffsOn ? "Hide playoffs" : "Show playoffs";
-      playoffBtn.title = ok ? "" : "Playoffs are available for Points For in seasons with playoff data";
+      playoffBtn.title = ok ? "" : "Playoffs are only available for seasons with playoff data";
     }
 
     function restoreAllTeams() {
@@ -1402,7 +1402,7 @@
     }
 
     const getActiveWeekDuration = () => {
-      const base = activeMode === "PM" ? PM_WEEK_DURATION_MS : WEEK_DURATION_MS;
+      const base = (activeMode === "PM" && !(playoffsOn && currentWeek >= regularWeeks)) ? PM_WEEK_DURATION_MS : WEEK_DURATION_MS;
       return base / SPEEDS[speedIndex];
     };
 
